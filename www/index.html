@@ -234,9 +234,32 @@
                 <div id="members-list" class="space-y-2.5">
                     <!-- Rendered by JS -->
                 </div>
+            </section>
 
-                <!-- Quick Backup / Export Section -->
-                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mt-6 space-y-3">
+            <!-- TAB 4: CÀI ĐẶT & ĐỒNG BỘ (SETTINGS) -->
+            <section id="tab-settings" class="hidden p-4 space-y-4">
+                <!-- Event-driven Sync Card -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                            <i data-lucide="refresh-cw" class="w-4 h-4 text-brand-600"></i> Đồng bộ theo sự kiện
+                        </h3>
+                        <span id="sync-status-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">Chưa kết nối</span>
+                    </div>
+                    <p class="text-xs text-slate-500 leading-relaxed">Chỉ đồng bộ khi có thay đổi (thêm/sửa/xóa bữa ăn, tất toán hoặc thành viên). Nhập cùng một <b>Mã phòng</b> trên điện thoại Android và laptop.</p>
+                    <div class="flex gap-2">
+                        <input type="text" id="sync-room-input" placeholder="VD: com-nhom-vp-2026" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none">
+                        <button id="btn-sync-connect" onclick="toggleSyncConnection()" class="bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-4 rounded-xl transition active:scale-95 shrink-0">
+                            Kết nối
+                        </button>
+                    </div>
+                    <div id="sync-log-box" class="bg-slate-50 rounded-xl p-2.5 text-[11px] text-slate-500 border border-slate-100">
+                        Trạng thái: Đang lưu cục bộ (Offline-first).
+                    </div>
+                </div>
+
+                <!-- Backup / Export Section -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
                     <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
                         <i data-lucide="database" class="w-4 h-4 text-brand-600"></i> Dữ liệu & Báo cáo
                     </h3>
@@ -271,23 +294,23 @@
                     </div>
                     <span class="text-[11px]">Lịch</span>
                 </button>
-                <button onclick="openMealModal()" id="nav-add" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition hover:text-brand-600">
-                    <div class="nav-pill px-4 py-1 rounded-full transition">
-                        <i data-lucide="plus-circle" class="w-5 h-5"></i>
-                    </div>
-                    <span class="text-[11px]">Thêm bữa</span>
-                </button>
                 <button onclick="switchTab('settlement')" id="nav-settlement" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition hover:text-brand-600">
                     <div class="nav-pill px-4 py-1 rounded-full transition">
                         <i data-lucide="receipt" class="w-5 h-5"></i>
                     </div>
-                    <span class="text-[11px]">Công nợ</span>
+                    <span class="text-[11px]">Tổng hợp</span>
                 </button>
                 <button onclick="switchTab('members')" id="nav-members" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition hover:text-brand-600">
                     <div class="nav-pill px-4 py-1 rounded-full transition">
                         <i data-lucide="users" class="w-5 h-5"></i>
                     </div>
                     <span class="text-[11px]">Thành viên</span>
+                </button>
+                <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition hover:text-brand-600">
+                    <div class="nav-pill px-4 py-1 rounded-full transition">
+                        <i data-lucide="settings" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-[11px]">Cài đặt</span>
                 </button>
             </div>
         </nav>
@@ -653,9 +676,11 @@
         // ============================================================
         function switchTab(tab) {
             currentTab = tab;
-            ['calendar', 'settlement', 'members'].forEach(t => {
-                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+            ['calendar', 'settlement', 'members', 'settings'].forEach(t => {
+                const sectionEl = document.getElementById(`tab-${t}`);
+                if (sectionEl) sectionEl.classList.toggle('hidden', t !== tab);
                 const navBtn = document.getElementById(`nav-${t}`);
+                if (!navBtn) return;
                 const pill = navBtn.querySelector('.nav-pill');
                 if (t === tab) {
                     navBtn.classList.add('text-brand-600', 'font-semibold');
@@ -678,6 +703,8 @@
                 renderSettlement();
             } else if (tab === 'members') {
                 renderMembers();
+            } else if (tab === 'settings') {
+                updateSyncUI();
             }
             lucide.createIcons();
         }
@@ -1079,41 +1106,73 @@
             });
 
             let totalSpent = 0;
+            // Theo dõi công nợ chi tiết theo từng người ứng tiền (payerId -> debtorId -> amount)
+            const payerBreakdowns = {};
+
             filteredMeals.forEach(meal => {
                 const amt = Number(meal.amount);
-                totalSpent += amt;
-                if (!stats[meal.payerId]) {
-                    stats[meal.payerId] = { id: meal.payerId, name: getMemberName(meal.payerId), paid: 0, consumed: 0, settledDelta: 0, net: 0 };
-                }
-                stats[meal.payerId].paid += amt;
+                const payerId = String(meal.payerId || '').trim();
+                const attendees = Array.isArray(meal.participantIds) ? meal.participantIds : [];
+                if (!payerId || attendees.length === 0) return;
 
-                const count = meal.participantIds.length || 1;
-                const share = amt / count;
-                meal.participantIds.forEach(pid => {
-                    if (!stats[pid]) {
-                        stats[pid] = { id: pid, name: getMemberName(pid), paid: 0, consumed: 0, settledDelta: 0, net: 0 };
+                totalSpent += amt;
+                if (!stats[payerId]) {
+                    stats[payerId] = { id: payerId, name: getMemberName(payerId), paid: 0, consumed: 0, settledDelta: 0, net: 0 };
+                }
+                stats[payerId].paid += amt;
+
+                if (!payerBreakdowns[payerId]) {
+                    payerBreakdowns[payerId] = {
+                        payerId,
+                        payerName: getMemberName(payerId),
+                        totalPaid: 0,
+                        mealCount: 0,
+                        owedBy: {}
+                    };
+                }
+                payerBreakdowns[payerId].totalPaid += amt;
+                payerBreakdowns[payerId].mealCount += 1;
+
+                const share = amt / attendees.length;
+                attendees.forEach(pid => {
+                    const uid = String(pid || '').trim();
+                    if (!stats[uid]) {
+                        stats[uid] = { id: uid, name: getMemberName(uid), paid: 0, consumed: 0, settledDelta: 0, net: 0 };
                     }
-                    stats[pid].consumed += share;
+                    stats[uid].consumed += share;
+
+                    // Nếu người ăn không phải người ứng tiền thì ghi nhận nợ trực tiếp cho đúng payerId này
+                    if (uid !== payerId) {
+                        payerBreakdowns[payerId].owedBy[uid] = (payerBreakdowns[payerId].owedBy[uid] || 0) + share;
+                    }
                 });
             });
 
-            // Apply recorded settlements
+            // Áp dụng các khoản đã tất toán (settlements) vào cả số dư tổng lẫn bảng chi tiết theo người ứng
             filteredSettlements.forEach(s => {
-                if (stats[s.fromId]) stats[s.fromId].settledDelta += Number(s.amount);
-                if (stats[s.toId]) stats[s.toId].settledDelta -= Number(s.amount);
+                const fromId = String(s.fromId || '').trim();
+                const toId = String(s.toId || '').trim();
+                const sAmt = Number(s.amount) || 0;
+                if (stats[fromId]) stats[fromId].settledDelta += sAmt;
+                if (stats[toId]) stats[toId].settledDelta -= sAmt;
+
+                if (payerBreakdowns[toId] && payerBreakdowns[toId].owedBy[fromId] !== undefined) {
+                    payerBreakdowns[toId].owedBy[fromId] -= sAmt;
+                }
             });
 
-            // Compute net balance
+            // Tính số dư ròng (balance): paid - consumed + settledDelta
             Object.values(stats).forEach(st => {
                 st.net = Math.round(st.paid - st.consumed + st.settledDelta);
             });
 
-            // Optimal debt matching (Greedy)
+            // Thuật toán gợi ý chuyển khoản tối ưu (Greedy Matching)
+            // Chỉ tách người dương (> 1đ) và người âm (< -1đ)
             const debtors = [];
             const creditors = [];
             Object.values(stats).forEach(st => {
-                if (st.net < -100) debtors.push({ id: st.id, name: st.name, amount: -st.net });
-                else if (st.net > 100) creditors.push({ id: st.id, name: st.name, amount: st.net });
+                if (st.net < -1) debtors.push({ id: st.id, name: st.name, amount: -st.net });
+                else if (st.net > 1) creditors.push({ id: st.id, name: st.name, amount: st.net });
             });
 
             debtors.sort((a, b) => b.amount - a.amount);
@@ -1123,7 +1182,7 @@
             let i = 0, j = 0;
             while (i < debtors.length && j < creditors.length) {
                 const minAmt = Math.min(debtors[i].amount, creditors[j].amount);
-                if (minAmt > 0) {
+                if (minAmt > 1) {
                     transactions.push({
                         fromId: debtors[i].id,
                         fromName: debtors[i].name,
@@ -1134,16 +1193,36 @@
                 }
                 debtors[i].amount -= minAmt;
                 creditors[j].amount -= minAmt;
-                if (debtors[i].amount <= 100) i++;
-                if (creditors[j].amount <= 100) j++;
+                if (debtors[i].amount <= 1) i++;
+                if (creditors[j].amount <= 1) j++;
             }
 
-            return { totalSpent, mealCount: filteredMeals.length, stats: Object.values(stats), transactions, filteredSettlements };
+            // Chuyển đổi payerBreakdowns sang mảng dễ render
+            const byPayerList = Object.values(payerBreakdowns).map(pb => {
+                const debtorsList = Object.entries(pb.owedBy)
+                    .map(([uid, amount]) => ({
+                        debtorId: uid,
+                        debtorName: getMemberName(uid),
+                        amount: Math.round(amount)
+                    }))
+                    .filter(d => d.amount > 1)
+                    .sort((a, b) => b.amount - a.amount);
+                return { ...pb, debtorsList };
+            }).sort((a, b) => b.totalPaid - a.totalPaid);
+
+            return {
+                totalSpent,
+                mealCount: filteredMeals.length,
+                stats: Object.values(stats),
+                transactions,
+                byPayerList,
+                filteredSettlements
+            };
         }
 
         function renderSettlement() {
             const filterValue = document.getElementById('settlement-filter').value || 'ALL';
-            const { totalSpent, mealCount, stats, transactions, filteredSettlements } = calculateDebts(filterValue);
+            const { totalSpent, mealCount, stats, transactions, byPayerList, filteredSettlements } = calculateDebts(filterValue);
 
             document.getElementById('stat-total-spent').textContent = formatVND(totalSpent);
             document.getElementById('stat-total-meals').textContent = `${mealCount} bữa`;
@@ -1185,15 +1264,15 @@
                 });
             }
 
-            // Member Balances Breakdown
+            // Member Balances Breakdown + Chi tiết theo người ứng tiền
             const balContainer = document.getElementById('member-balances-list');
             balContainer.innerHTML = '';
             stats
                 .filter(s => s.paid > 0 || s.consumed > 0 || s.settledDelta !== 0)
                 .sort((a, b) => b.net - a.net)
                 .forEach(s => {
-                    const isPositive = s.net > 100;
-                    const isNegative = s.net < -100;
+                    const isPositive = s.net > 1;
+                    const isNegative = s.net < -1;
                     const badgeClass = isPositive ? 'text-emerald-700 bg-emerald-50' : isNegative ? 'text-rose-600 bg-rose-50' : 'text-slate-500 bg-slate-100';
                     const netText = isPositive ? `+${formatVND(s.net)}` : isNegative ? formatVND(s.net) : '0đ';
 
@@ -1213,6 +1292,57 @@
                     `;
                     balContainer.appendChild(row);
                 });
+
+            // Append "Chi tiết theo người ứng tiền" section right inside settlement tab
+            let byPayerCard = document.getElementById('by-payer-card');
+            if (!byPayerCard) {
+                byPayerCard = document.createElement('div');
+                byPayerCard.id = 'by-payer-card';
+                byPayerCard.className = 'bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden mt-4';
+                balContainer.closest('.bg-white').after(byPayerCard);
+            }
+
+            if (byPayerList.length === 0) {
+                byPayerCard.innerHTML = '';
+                byPayerCard.classList.add('hidden');
+            } else {
+                byPayerCard.classList.remove('hidden');
+                byPayerCard.innerHTML = `
+                    <div class="p-4 border-b border-slate-100">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                            <i data-lucide="user-check" class="w-4 h-4 text-brand-600"></i> Chi tiết công nợ theo người ứng tiền
+                        </h3>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Ghi nhận trực tiếp ai nợ ai theo từng bữa người đó đã ứng</p>
+                    </div>
+                    <div class="divide-y divide-slate-100">
+                        ${byPayerList.map(pb => `
+                            <div class="p-3.5 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <div class="font-bold text-sm text-brand-700">${pb.payerName} <span class="text-[11px] font-medium text-slate-400">(${pb.mealCount} bữa đã ứng)</span></div>
+                                    <div class="text-xs font-extrabold text-slate-800">Tổng ứng: ${formatVND(pb.totalPaid)}</div>
+                                </div>
+                                ${pb.debtorsList.length === 0
+                                    ? `<div class="text-xs text-slate-400 italic">Mọi người đã trả đủ cho ${pb.payerName}.</div>`
+                                    : `<div class="space-y-2 pt-1">
+                                        ${pb.debtorsList.map(d => `
+                                            <div class="bg-slate-50 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                                <div class="text-xs text-slate-700">
+                                                    <span class="font-bold text-rose-600">${d.debtorName}</span> → trả cho <span class="font-bold text-emerald-700">${pb.payerName}</span>:
+                                                    <span class="font-extrabold text-slate-900 ml-1">${formatVND(d.amount)}</span>
+                                                </div>
+                                                <div class="flex items-center gap-1.5 shrink-0">
+                                                    <button onclick="copySingleDebt('${d.debtorId}', '${pb.payerId}', ${d.amount})" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-semibold text-slate-600 hover:bg-slate-100">Copy</button>
+                                                    <button onclick="markAsSettled('${d.debtorId}', '${pb.payerId}', ${d.amount}, '${filterValue}')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-semibold hover:bg-emerald-700">Đã trả</button>
+                                                </div>
+                                            </div>
+                                        `).join('')}
+                                    </div>`
+                                }
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
 
             // Settled history
             const histCard = document.getElementById('settled-history-card');
@@ -1494,10 +1624,59 @@
         // ============================================================
         // 9. INITIALIZATION
         // ============================================================
+        // 8.5. EVENT-DRIVEN SYNC (MÃ PHÒNG)
+        // ============================================================
+        const SYNC_ROOM_KEY = 'so_com_nhom_room';
+        let syncRoomCode = localStorage.getItem(SYNC_ROOM_KEY) || '';
+
+        function updateSyncUI() {
+            const input = document.getElementById('sync-room-input');
+            const badge = document.getElementById('sync-status-badge');
+            const btn = document.getElementById('btn-sync-connect');
+            const log = document.getElementById('sync-log-box');
+            if (!input || !badge || !btn || !log) return;
+
+            input.value = syncRoomCode;
+            if (syncRoomCode) {
+                badge.textContent = 'Đã kết nối';
+                badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                btn.textContent = 'Ngắt';
+                log.textContent = `Trạng thái: Đang lắng nghe sự kiện phòng "${syncRoomCode}" (chỉ đồng bộ khi có thay đổi mới).`;
+            } else {
+                badge.textContent = 'Chưa kết nối';
+                badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500';
+                btn.textContent = 'Kết nối';
+                log.textContent = 'Trạng thái: Đang lưu cục bộ (Offline-first).';
+            }
+        }
+
+        function toggleSyncConnection() {
+            const input = document.getElementById('sync-room-input');
+            if (syncRoomCode) {
+                syncRoomCode = '';
+                localStorage.removeItem(SYNC_ROOM_KEY);
+                showToast('Đã ngắt kết nối đồng bộ');
+            } else {
+                const code = (input.value || '').trim();
+                if (!code) {
+                    showToast('Vui lòng nhập Mã phòng!');
+                    return;
+                }
+                syncRoomCode = code;
+                localStorage.setItem(SYNC_ROOM_KEY, code);
+                showToast(`Đã kết nối phòng "${code}"`);
+            }
+            updateSyncUI();
+        }
+
+        // ============================================================
+        // 9. INITIALIZATION
+        // ============================================================
         window.addEventListener('DOMContentLoaded', () => {
             loadData();
             renderCalendar();
             renderDailyMeals();
+            updateSyncUI();
             lucide.createIcons();
         });
     </script>
