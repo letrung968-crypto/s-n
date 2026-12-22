@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#059669">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Sổ Cơm Nhóm">
+    <title>Sổ Cơm Nhóm - Chia Tiền Ăn Chung</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            300: '#6ee7b7',
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #f1f5f9;
+        }
+        /* Hide scrollbars while keeping scroll functionality */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Smooth slide up animation for modals */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0.5; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+        /* Safe area padding for iOS/Android bottom bars */
+        .pb-safe {
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-brand-200 selection:text-brand-900">
+
+    <!-- Main Mobile-First App Shell -->
+    <div id="app" class="max-w-lg mx-auto min-h-screen bg-slate-50 shadow-2xl relative flex flex-col">
+
+        <!-- Sticky Top Header -->
+        <header class="sticky top-0 z-30 bg-brand-600 text-white px-4 py-3.5 shadow-md flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                    <i data-lucide="utensils" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight tracking-tight">Sổ Cơm Nhóm</h1>
+                    <p id="header-subtitle" class="text-xs text-brand-100 font-medium">Quản lý tiền ăn chung</p>
+                </div>
+            </div>
+            <button onclick="openBackupModal()" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition" title="Sao lưu & Xuất dữ liệu">
+                <i data-lucide="download-cloud" class="w-5 h-5 text-white"></i>
+            </button>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 overflow-y-auto pb-28 no-scrollbar">
+
+            <!-- TAB 1: LỊCH (CALENDAR) -->
+            <section id="tab-calendar" class="p-4 space-y-4">
+                <!-- Month Navigation Card -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-3.5">
+                    <div class="flex items-center justify-between mb-3">
+                        <button onclick="changeMonth(-1)" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center transition">
+                            <i data-lucide="chevron-left" class="w-5 h-5 text-slate-700"></i>
+                        </button>
+                        <div class="text-center">
+                            <h2 id="calendar-month-label" class="font-bold text-base text-slate-800 capitalize">Tháng 12, 2026</h2>
+                            <button onclick="goToToday()" class="text-xs font-semibold text-brand-600 hover:text-brand-700 mt-0.5 inline-flex items-center gap-1">
+                                <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i> Về hôm nay
+                            </button>
+                        </div>
+                        <button onclick="changeMonth(1)" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center transition">
+                            <i data-lucide="chevron-right" class="w-5 h-5 text-slate-700"></i>
+                        </button>
+                    </div>
+
+                    <!-- Weekday Headers -->
+                    <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 mb-1.5">
+                        <div>T2</div><div>T3</div><div>T4</div><div>T5</div><div>T6</div><div class="text-amber-500">T7</div><div class="text-rose-500">CN</div>
+                    </div>
+
+                    <!-- Calendar Grid -->
+                    <div id="calendar-grid" class="grid grid-cols-7 gap-1">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+
+                <!-- Selected Date Meals Header -->
+                <div class="flex items-center justify-between px-1">
+                    <div>
+                        <h3 id="selected-date-label" class="font-bold text-slate-800 text-base">Hôm nay</h3>
+                        <p id="selected-date-summary" class="text-xs text-slate-500 font-medium">Chưa có bữa ăn nào</p>
+                    </div>
+                    <button onclick="openMealModal()" class="text-xs font-semibold bg-brand-50 text-brand-700 px-3 py-1.5 rounded-full hover:bg-brand-100 active:scale-95 transition flex items-center gap-1">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Thêm bữa
+                    </button>
+                </div>
+
+                <!-- Selected Date Meals List -->
+                <div id="daily-meals-list" class="space-y-3">
+                    <!-- Rendered by JS -->
+                </div>
+            </section>
+
+            <!-- TAB 2: TỔNG HỢP & CÔNG NỢ (SETTLEMENT) -->
+            <section id="tab-settlement" class="hidden p-4 space-y-4">
+                <!-- Filter Card -->
+                <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                        <i data-lucide="filter" class="w-4 h-4 text-brand-600"></i>
+                        <span>Kỳ tính tiền:</span>
+                    </div>
+                    <select id="settlement-filter" onchange="renderSettlement()" class="bg-slate-100 text-slate-800 text-sm font-semibold rounded-xl px-3 py-2 border-0 focus:ring-2 focus:ring-brand-500 outline-none">
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
+
+                <!-- Overview Stats -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-gradient-to-br from-brand-600 to-emerald-700 text-white rounded-2xl p-4 shadow-md">
+                        <div class="text-brand-100 text-xs font-medium flex items-center gap-1.5 mb-1">
+                            <i data-lucide="wallet" class="w-3.5 h-3.5"></i> Tổng chi tiêu
+                        </div>
+                        <div id="stat-total-spent" class="text-xl font-extrabold tracking-tight">0đ</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+                        <div class="text-slate-500 text-xs font-medium flex items-center gap-1.5 mb-1">
+                            <i data-lucide="utensils-crossed" class="w-3.5 h-3.5 text-brand-600"></i> Tổng số bữa
+                        </div>
+                        <div id="stat-total-meals" class="text-xl font-extrabold text-slate-800">0 bữa</div>
+                    </div>
+                </div>
+
+                <!-- Optimal Payment Suggestions -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                                <i data-lucide="arrow-right-left" class="w-4 h-4 text-brand-600"></i> Gợi ý chuyển khoản
+                            </h3>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Tối ưu số lượt trả để tất cả về 0đ</p>
+                        </div>
+                        <button onclick="copyAllSettlementReport()" class="text-xs font-semibold bg-brand-600 text-white px-3 py-1.5 rounded-xl hover:bg-brand-700 active:scale-95 transition flex items-center gap-1 shadow-sm">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy cả nhóm
+                        </button>
+                    </div>
+                    <div id="settlement-suggestions" class="divide-y divide-slate-100">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+
+                <!-- Member Balances Breakdown -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="p-4 border-b border-slate-100">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                            <i data-lucide="pie-chart" class="w-4 h-4 text-brand-600"></i> Chi tiết công nợ từng người
+                        </h3>
+                    </div>
+                    <div id="member-balances-list" class="divide-y divide-slate-100">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+
+                <!-- History of Settled Payments -->
+                <div id="settled-history-card" class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hidden">
+                    <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i> Đã tất toán trong kỳ
+                        </h3>
+                    </div>
+                    <div id="settled-history-list" class="divide-y divide-slate-100">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: THÀNH VIÊN (MEMBERS) -->
+            <section id="tab-members" class="hidden p-4 space-y-4">
+                <div class="flex items-center justify-between px-1">
+                    <div>
+                        <h2 class="font-bold text-slate-800 text-base">Danh sách thành viên</h2>
+                        <p id="members-count-label" class="text-xs text-slate-500">0 thành viên đang hoạt động</p>
+                    </div>
+                    <button onclick="openMemberModal()" class="bg-brand-600 text-white text-xs font-semibold px-3.5 py-2 rounded-xl hover:bg-brand-700 active:scale-95 transition flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i> Thêm người
+                    </button>
+                </div>
+
+                <div id="members-list" class="space-y-2.5">
+                    <!-- Rendered by JS -->
+                </div>
+
+                <!-- Quick Backup / Export Section -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mt-6 space-y-3">
+                    <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                        <i data-lucide="database" class="w-4 h-4 text-brand-600"></i> Dữ liệu & Báo cáo
+                    </h3>
+                    <p class="text-xs text-slate-500">Dữ liệu được lưu tự động trên thiết bị này. Hãy sao lưu định kỳ để tránh mất khi xóa bộ nhớ trình duyệt.</p>
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button onclick="exportJSON()" class="flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2.5 px-3 rounded-xl transition active:scale-95">
+                            <i data-lucide="download" class="w-4 h-4"></i> Sao lưu JSON
+                        </button>
+                        <button onclick="triggerImportJSON()" class="flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2.5 px-3 rounded-xl transition active:scale-95">
+                            <i data-lucide="upload" class="w-4 h-4"></i> Khôi phục JSON
+                        </button>
+                        <button onclick="exportCSV()" class="col-span-2 flex items-center justify-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-brand-700 text-xs font-semibold py-2.5 px-3 rounded-xl border border-brand-200 transition active:scale-95">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Xuất báo cáo Excel / CSV
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Floating Action Button (Only visible on Calendar tab) -->
+        <button id="fab-add-meal" onclick="openMealModal()" class="fixed bottom-20 right-4 sm:right-auto sm:left-1/2 sm:translate-x-[170px] z-30 w-14 h-14 bg-brand-600 hover:bg-brand-700 active:scale-90 text-white rounded-2xl shadow-lg shadow-brand-600/40 flex items-center justify-center transition">
+            <i data-lucide="plus" class="w-7 h-7 stroke-[2.5]"></i>
+        </button>
+
+        <!-- Bottom Navigation Bar (Android Native Style) -->
+        <nav class="fixed bottom-0 left-0 right-0 max-w-lg mx-auto bg-white/95 backdrop-blur-md border-t border-slate-200 z-40 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+            <div class="grid grid-cols-4 h-16">
+                <button onclick="switchTab('calendar')" id="nav-calendar" class="flex flex-col items-center justify-center gap-1 text-brand-600 font-semibold transition">
+                    <div class="nav-pill px-4 py-1 rounded-full bg-brand-100 transition">
+                        <i data-lucide="calendar-days" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-[11px]">Lịch</span>
+                </button>
+                <button onclick="openMealModal()" id="nav-add" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition hover:text-brand-600">
+                    <div class="nav-pill px-4 py-1 rounded-full transition">
+                        <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-[11px]">Thêm bữa</span>
+                </button>
+                <button onclick="switchTab('settlement')" id="nav-settlement" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition hover:text-brand-600">
+                    <div class="nav-pill px-4 py-1 rounded-full transition">
+                        <i data-lucide="receipt" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-[11px]">Công nợ</span>
+                </button>
+                <button onclick="switchTab('members')" id="nav-members" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition hover:text-brand-600">
+                    <div class="nav-pill px-4 py-1 rounded-full transition">
+                        <i data-lucide="users" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-[11px]">Thành viên</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Hidden File Input for JSON Import -->
+    <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="handleImportJSON(event)">
+
+    <!-- MODAL: THÊM / SỬA BỮA ĂN -->
+    <div id="meal-modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs animate-fade-in" onclick="closeMealModal()"></div>
+        <div class="absolute bottom-0 left-0 right-0 max-w-lg mx-auto bg-white rounded-t-3xl max-h-[92vh] flex flex-col shadow-2xl animate-slide-up">
+            <!-- Modal Header -->
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <h3 id="meal-modal-title" class="font-bold text-lg text-slate-800">Thêm bữa ăn mới</h3>
+                <button onclick="closeMealModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <form id="meal-form" onsubmit="saveMeal(event)" class="p-5 overflow-y-auto space-y-4 flex-1">
+                <input type="hidden" id="meal-id">
+
+                <!-- Date & Time -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Ngày ăn</label>
+                        <input type="date" id="meal-date" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Giờ ăn</label>
+                        <input type="time" id="meal-time" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none">
+                    </div>
+                </div>
+
+                <!-- Meal Title & Quick Suggestions -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tên bữa / Ghi chú</label>
+                    <input type="text" id="meal-title" placeholder="VD: Cơm trưa, Phở bò, Trà sữa..." required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none">
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                        <button type="button" onclick="setMealTitle('Cơm trưa')" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-brand-50 hover:text-brand-700 font-medium transition">Cơm trưa</button>
+                        <button type="button" onclick="setMealTitle('Cơm tối')" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-brand-50 hover:text-brand-700 font-medium transition">Cơm tối</button>
+                        <button type="button" onclick="setMealTitle('Ăn sáng')" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-brand-50 hover:text-brand-700 font-medium transition">Ăn sáng</button>
+                        <button type="button" onclick="setMealTitle('Cafe / Trà sữa')" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-brand-50 hover:text-brand-700 font-medium transition">Cafe / Trà sữa</button>
+                    </div>
+                </div>
+
+                <!-- Total Amount -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tổng số tiền (VNĐ)</label>
+                    <div class="relative">
+                        <input type="text" inputmode="numeric" id="meal-amount" placeholder="0" required oninput="formatAmountInput(this); updatePerPersonPreview();" class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-4 pr-12 py-3 text-lg font-bold text-brand-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none">
+                        <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">VNĐ</span>
+                    </div>
+                </div>
+
+                <!-- Payer Selection -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Người trả tiền trước (ứng tiền)</label>
+                    <select id="meal-payer" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none">
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
+
+                <!-- Participants Attendance -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-semibold text-slate-600">Tích điểm danh người ăn (<span id="selected-count">0</span>)</label>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="toggleAllParticipants(true)" class="text-xs font-semibold text-brand-600 hover:underline">Chọn tất cả</button>
+                            <span class="text-slate-300">|</span>
+                            <button type="button" onclick="toggleAllParticipants(false)" class="text-xs font-semibold text-slate-500 hover:underline">Bỏ chọn</button>
+                        </div>
+                    </div>
+                    <div id="meal-participants-grid" class="grid grid-cols-2 gap-2">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Real-time Split Preview Banner -->
+                <div class="bg-brand-50 border border-brand-200 rounded-2xl p-3.5 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center">
+                            <i data-lucide="calculator" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <div class="text-[11px] font-medium text-brand-700">Mỗi người phải trả</div>
+                            <div id="per-person-formula" class="text-[10px] text-brand-600/80">0đ / 0 người</div>
+                        </div>
+                    </div>
+                    <div id="per-person-preview" class="text-lg font-extrabold text-brand-700">0đ</div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex gap-2.5 pt-2 pb-safe">
+                    <button type="button" id="btn-delete-meal" onclick="deleteCurrentMeal()" class="hidden px-4 py-3.5 rounded-xl bg-rose-50 text-rose-600 font-semibold text-sm hover:bg-rose-100 active:scale-95 transition">
+                        <i data-lucide="trash-2" class="w-5 h-5"></i>
+                    </button>
+                    <button type="submit" class="flex-1 bg-brand-600 hover:bg-brand-700 active:scale-98 text-white font-bold py-3.5 rounded-xl shadow-md shadow-brand-600/20 transition text-sm flex items-center justify-center gap-1.5">
+                        <i data-lucide="check" class="w-5 h-5"></i> Lưu bữa ăn
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: THÊM / SỬA THÀNH VIÊN -->
+    <div id="member-modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs animate-fade-in" onclick="closeMemberModal()"></div>
+        <div class="absolute bottom-0 left-0 right-0 max-w-lg mx-auto bg-white rounded-t-3xl shadow-2xl animate-slide-up">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="member-modal-title" class="font-bold text-lg text-slate-800">Thêm thành viên</h3>
+                <button onclick="closeMemberModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="member-form" onsubmit="saveMember(event)" class="p-5 space-y-4 pb-safe">
+                <input type="hidden" id="member-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tên thành viên *</label>
+                    <input type="text" id="member-name" placeholder="VD: Minh, Lan, Hùng..." required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Số tài khoản / Ngân hàng (tùy chọn)</label>
+                    <input type="text" id="member-bank" placeholder="VD: MB 0987654321 - NGUYEN VAN A" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none">
+                    <p class="text-[11px] text-slate-400 mt-1">Tự động đính kèm vào tin nhắn báo nợ khi người này ứng tiền.</p>
+                </div>
+                <div class="flex gap-2.5 pt-2">
+                    <button type="submit" class="flex-1 bg-brand-600 hover:bg-brand-700 text-white font-bold py-3.5 rounded-xl shadow-md transition text-sm">
+                        Lưu thành viên
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: SAO LƯU & XUẤT DỮ LIỆU -->
+    <div id="backup-modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs animate-fade-in" onclick="closeBackupModal()"></div>
+        <div class="absolute bottom-0 left-0 right-0 max-w-lg mx-auto bg-white rounded-t-3xl shadow-2xl animate-slide-up">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-lg text-slate-800">Sao lưu & Xuất báo cáo</h3>
+                <button onclick="closeBackupModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-3 pb-safe">
+                <button onclick="exportCSV(); closeBackupModal();" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-brand-800 hover:bg-emerald-100 transition text-left">
+                    <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0">
+                        <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="font-bold text-sm">Xuất báo cáo Excel (CSV)</div>
+                        <div class="text-xs text-brand-700/80">Tải bảng kê chi tiết toàn bộ các bữa ăn</div>
+                    </div>
+                </button>
+                <button onclick="exportJSON(); closeBackupModal();" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-800 hover:bg-slate-100 transition text-left">
+                    <div class="w-10 h-10 rounded-xl bg-slate-700 text-white flex items-center justify-center shrink-0">
+                        <i data-lucide="download" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="font-bold text-sm">Tải bản sao lưu (JSON)</div>
+                        <div class="text-xs text-slate-500">Lưu toàn bộ dữ liệu để chuyển máy</div>
+                    </div>
+                </button>
+                <button onclick="triggerImportJSON(); closeBackupModal();" class="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-800 hover:bg-slate-100 transition text-left">
+                    <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+                        <i data-lucide="upload" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="font-bold text-sm">Khôi phục dữ liệu (JSON)</div>
+                        <div class="text-xs text-slate-500">Nhập lại từ file sao lưu đã lưu</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[100] bg-slate-900/95 text-white px-4 py-2.5 rounded-full text-xs font-semibold shadow-xl flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300 translate-y-[-10px]">
+        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-msg">Đã lưu!</span>
+    </div>
+
+    <!-- CUSTOM CONFIRM DIALOG -->
+    <div id="confirm-modal" class="fixed inset-0 z-[110] hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs" onclick="closeConfirmModal()"></div>
+        <div class="relative bg-white rounded-3xl max-w-xs w-full p-5 shadow-2xl text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 mx-auto flex items-center justify-center">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h4 id="confirm-title" class="font-bold text-slate-800 text-base">Xác nhận</h4>
+                <p id="confirm-desc" class="text-xs text-slate-500 mt-1">Bạn có chắc muốn thực hiện thao tác này?</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="closeConfirmModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm hover:bg-slate-200 transition">Hủy</button>
+                <button id="confirm-ok-btn" class="py-2.5 rounded-xl bg-rose-600 text-white font-semibold text-sm hover:bg-rose-700 transition">Đồng ý</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. STATE & STORAGE MANAGEMENT
+        // ============================================================
+        const STORAGE_KEY = 'so_com_nhom_v1';
+
+        const todayObj = new Date();
+        const formatDateISO = (d) => {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        };
+
+        let appState = {
+            members: [],
+            meals: [],
+            settlements: [] // { id, date, fromId, toId, amount, month }
+        };
+
+        // UI State
+        let currentTab = 'calendar';
+        let viewYear = todayObj.getFullYear();
+        let viewMonth = todayObj.getMonth(); // 0-indexed
+        let selectedDate = formatDateISO(todayObj);
+        let confirmCallback = null;
+
+        function generateId(prefix = 'id') {
+            return `${prefix}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    appState = JSON.parse(saved);
+                    if (!appState.settlements) appState.settlements = [];
+                } catch (e) {
+                    initSampleData();
+                }
+            } else {
+                initSampleData();
+            }
+        }
+
+        function initSampleData() {
+            const today = formatDateISO(new Date());
+            const yest = new Date();
+            yest.setDate(yest.getDate() - 1);
+            const yesterday = formatDateISO(yest);
+
+            appState = {
+                members: [
+                    { id: 'm1', name: 'Minh (Tôi)', bank: 'VCB 0123456789 - NGUYEN VAN MINH', active: true },
+                    { id: 'm2', name: 'Lan Anh', bank: 'MB 0987654321 - TRAN LAN ANH', active: true },
+                    { id: 'm3', name: 'Quốc Hùng', bank: '', active: true },
+                    { id: 'm4', name: 'Thu Thảo', bank: '', active: true }
+                ],
+                meals: [
+                    {
+                        id: 'meal_sample_1',
+                        date: today,
+                        time: '12:00',
+                        title: 'Cơm trưa văn phòng',
+                        amount: 160000,
+                        payerId: 'm1',
+                        participantIds: ['m1', 'm2', 'm3', 'm4']
+                    },
+                    {
+                        id: 'meal_sample_2',
+                        date: yesterday,
+                        time: '19:15',
+                        title: 'Lẩu gà lá é',
+                        amount: 360000,
+                        payerId: 'm2',
+                        participantIds: ['m1', 'm2', 'm3']
+                    }
+                ],
+                settlements: []
+            };
+            saveData();
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        }
+
+        // ============================================================
+        // 2. FORMATTING HELPERS
+        // ============================================================
+        function formatVND(num) {
+            return Math.round(num).toLocaleString('vi-VN') + 'đ';
+        }
+
+        function formatShortVND(num) {
+            if (num >= 1000000) return (num / 1000000).toFixed(1).replace(/\.0$/, '') + 'tr';
+            if (num >= 1000) return Math.round(num / 1000) + 'k';
+            return num + 'đ';
+        }
+
+        function getMemberName(id) {
+            const m = appState.members.find(x => x.id === id);
+            return m ? m.name : 'Không rõ';
+        }
+
+        function getMember(id) {
+            return appState.members.find(x => x.id === id);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-[-10px]');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-10px]');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2200);
+        }
+
+        function openConfirm(title, desc, onOk) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = desc;
+            confirmCallback = onOk;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirmModal();
+        });
+
+        function copyToClipboard(text, successMsg = 'Đã sao chép!') {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (err) {
+                showToast('Không thể sao chép!');
+            }
+            document.body.removeChild(ta);
+        }
+
+        // ============================================================
+        // 3. NAVIGATION
+        // ============================================================
+        function switchTab(tab) {
+            currentTab = tab;
+            ['calendar', 'settlement', 'members'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+                const navBtn = document.getElementById(`nav-${t}`);
+                const pill = navBtn.querySelector('.nav-pill');
+                if (t === tab) {
+                    navBtn.classList.add('text-brand-600', 'font-semibold');
+                    navBtn.classList.remove('text-slate-500', 'font-medium');
+                    pill.classList.add('bg-brand-100');
+                } else {
+                    navBtn.classList.remove('text-brand-600', 'font-semibold');
+                    navBtn.classList.add('text-slate-500', 'font-medium');
+                    pill.classList.remove('bg-brand-100');
+                }
+            });
+
+            document.getElementById('fab-add-meal').classList.toggle('hidden', tab !== 'calendar');
+
+            if (tab === 'calendar') {
+                renderCalendar();
+                renderDailyMeals();
+            } else if (tab === 'settlement') {
+                populateSettlementFilter();
+                renderSettlement();
+            } else if (tab === 'members') {
+                renderMembers();
+            }
+            lucide.createIcons();
+        }
+
+        // ============================================================
+        // 4. CALENDAR TAB
+        // ============================================================
+        function changeMonth(delta) {
+            viewMonth += delta;
+            if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+            if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+            renderCalendar();
+        }
+
+        function goToToday() {
+            const now = new Date();
+            viewYear = now.getFullYear();
+            viewMonth = now.getMonth();
+            selectedDate = formatDateISO(now);
+            renderCalendar();
+            renderDailyMeals();
+        }
+
+        function selectDate(dateStr) {
+            selectedDate = dateStr;
+            renderCalendar();
+            renderDailyMeals();
+        }
+
+        function renderCalendar() {
+            const monthNames = ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'];
+            document.getElementById('calendar-month-label').textContent = `${monthNames[viewMonth]}, ${viewYear}`;
+
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
+
+            const firstDay = new Date(viewYear, viewMonth, 1);
+            // Adjust Sunday (0) to 6, Monday (1) to 0
+            let startDayOfWeek = firstDay.getDay() - 1;
+            if (startDayOfWeek < 0) startDayOfWeek = 6;
+
+            const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+            const todayStr = formatDateISO(new Date());
+
+            // Map meals total by date for this month
+            const mealTotalsByDate = {};
+            const mealCountsByDate = {};
+            appState.meals.forEach(m => {
+                mealTotalsByDate[m.date] = (mealTotalsByDate[m.date] || 0) + Number(m.amount);
+                mealCountsByDate[m.date] = (mealCountsByDate[m.date] || 0) + 1;
+            });
+
+            // Empty slots before first day
+            for (let i = 0; i < startDayOfWeek; i++) {
+                const empty = document.createElement('div');
+                empty.className = 'h-12';
+                grid.appendChild(empty);
+            }
+
+            // Day cells
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateStr = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const isSelected = dateStr === selectedDate;
+                const isToday = dateStr === todayStr;
+                const total = mealTotalsByDate[dateStr] || 0;
+                const count = mealCountsByDate[dateStr] || 0;
+
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                cell.onclick = () => selectDate(dateStr);
+                cell.className = `h-14 rounded-xl flex flex-col items-center justify-center relative transition active:scale-95 ${
+                    isSelected
+                        ? 'bg-brand-600 text-white shadow-md shadow-brand-600/30 font-bold'
+                        : isToday
+                            ? 'bg-brand-50 text-brand-700 font-bold border border-brand-300'
+                            : 'hover:bg-slate-100 text-slate-700 font-medium'
+                }`;
+
+                let badgeHtml = '';
+                if (count > 0) {
+                    badgeHtml = `<span class="text-[9px] leading-none mt-0.5 font-semibold ${isSelected ? 'text-brand-100' : 'text-brand-600'}">${formatShortVND(total)}</span>`;
+                } else {
+                    badgeHtml = `<span class="h-[9px] mt-0.5"></span>`;
+                }
+
+                cell.innerHTML = `
+                    <span class="text-sm leading-none">${d}</span>
+                    ${badgeHtml}
+                    ${count > 0 && !isSelected ? `<span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-brand-500"></span>` : ''}
+                `;
+                grid.appendChild(cell);
+            }
+        }
+
+        function renderDailyMeals() {
+            const [y, m, d] = selectedDate.split('-');
+            const todayStr = formatDateISO(new Date());
+            const label = selectedDate === todayStr ? `Hôm nay (${d}/${m})` : `Ngày ${d}/${m}/${y}`;
+            document.getElementById('selected-date-label').textContent = label;
+
+            const meals = appState.meals
+                .filter(meal => meal.date === selectedDate)
+                .sort((a, b) => a.time.localeCompare(b.time));
+
+            const totalDay = meals.reduce((sum, meal) => sum + Number(meal.amount), 0);
+            document.getElementById('selected-date-summary').textContent = meals.length > 0
+                ? `${meals.length} bữa • Tổng chi: ${formatVND(totalDay)}`
+                : 'Chưa có bữa ăn nào trong ngày';
+
+            const container = document.getElementById('daily-meals-list');
+            container.innerHTML = '';
+
+            if (meals.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-200">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-2">
+                            <i data-lucide="utensils" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-600">Chưa ghi nhận bữa ăn nào</p>
+                        <p class="text-xs text-slate-400 mt-1">Chạm nút + ở góc phải để thêm bữa ăn mới</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            meals.forEach(meal => {
+                const count = meal.participantIds.length || 1;
+                const perPerson = meal.amount / count;
+                const payerName = getMemberName(meal.payerId);
+                const participantNames = meal.participantIds.map(getMemberName).join(', ');
+
+                const card = document.createElement('div');
+                card.onclick = () => openMealModal(meal.id);
+                card.className = 'bg-white rounded-2xl p-4 shadow-sm border border-slate-100 hover:border-brand-300 active:scale-[0.99] transition cursor-pointer';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-start gap-3">
+                            <div class="w-11 h-11 rounded-xl bg-brand-50 text-brand-700 flex flex-col items-center justify-center shrink-0">
+                                <span class="text-[11px] font-bold">${meal.time}</span>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-800 text-sm">${meal.title}</h4>
+                                <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
+                                    <i data-lucide="wallet" class="w-3 h-3 text-brand-600"></i>
+                                    <span class="font-medium text-slate-700">${payerName}</span> ứng trước
+                                </p>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="font-extrabold text-brand-700 text-base">${formatVND(meal.amount)}</div>
+                            <div class="text-[11px] font-semibold text-slate-500">${formatVND(perPerson)}/người</div>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                        <div class="flex items-center gap-1.5 truncate pr-2">
+                            <i data-lucide="users" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                            <span class="truncate">${participantNames}</span>
+                        </div>
+                        <span class="shrink-0 bg-slate-100 text-slate-600 font-semibold px-2 py-0.5 rounded-full text-[10px]">${count} người</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        // ============================================================
+        // 5. MEAL MODAL (ADD / EDIT / DELETE)
+        // ============================================================
+        let currentEditingMealId = null;
+
+        function openMealModal(mealId = null) {
+            const activeMembers = appState.members.filter(m => m.active);
+            if (activeMembers.length === 0) {
+                showToast('Vui lòng thêm thành viên trước!');
+                switchTab('members');
+                return;
+            }
+
+            currentEditingMealId = mealId;
+            const isEdit = Boolean(mealId);
+            document.getElementById('meal-modal-title').textContent = isEdit ? 'Sửa bữa ăn' : 'Thêm bữa ăn mới';
+            document.getElementById('btn-delete-meal').classList.toggle('hidden', !isEdit);
+
+            const payerSelect = document.getElementById('meal-payer');
+            payerSelect.innerHTML = '';
+
+            // Include inactive members only if editing a meal they belong to
+            const meal = isEdit ? appState.meals.find(x => x.id === mealId) : null;
+            appState.members.forEach(m => {
+                if (m.active || (meal && (meal.payerId === m.id || meal.participantIds.includes(m.id)))) {
+                    const opt = document.createElement('option');
+                    opt.value = m.id;
+                    opt.textContent = m.name + (m.active ? '' : ' (đã ẩn)');
+                    payerSelect.appendChild(opt);
+                }
+            });
+
+            if (isEdit && meal) {
+                document.getElementById('meal-id').value = meal.id;
+                document.getElementById('meal-date').value = meal.date;
+                document.getElementById('meal-time').value = meal.time;
+                document.getElementById('meal-title').value = meal.title;
+                document.getElementById('meal-amount').value = Number(meal.amount).toLocaleString('vi-VN');
+                payerSelect.value = meal.payerId;
+                renderParticipantCheckboxes(meal.participantIds);
+            } else {
+                const now = new Date();
+                const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                document.getElementById('meal-id').value = '';
+                document.getElementById('meal-date').value = selectedDate;
+                document.getElementById('meal-time').value = timeStr;
+                document.getElementById('meal-title').value = '';
+                document.getElementById('meal-amount').value = '';
+                payerSelect.value = activeMembers[0].id;
+                renderParticipantCheckboxes(activeMembers.map(m => m.id));
+            }
+
+            updatePerPersonPreview();
+            document.getElementById('meal-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeMealModal() {
+            document.getElementById('meal-modal').classList.add('hidden');
+        }
+
+        function setMealTitle(title) {
+            document.getElementById('meal-title').value = title;
+        }
+
+        function formatAmountInput(input) {
+            let digits = input.value.replace(/\D/g, '');
+            if (!digits) {
+                input.value = '';
+                return;
+            }
+            input.value = Number(digits).toLocaleString('vi-VN');
+        }
+
+        function getRawAmount() {
+            const val = document.getElementById('meal-amount').value.replace(/\D/g, '');
+            return Number(val) || 0;
+        }
+
+        function renderParticipantCheckboxes(selectedIds = []) {
+            const grid = document.getElementById('meal-participants-grid');
+            grid.innerHTML = '';
+
+            appState.members.forEach(m => {
+                if (!m.active && !selectedIds.includes(m.id)) return;
+                const checked = selectedIds.includes(m.id);
+                const label = document.createElement('label');
+                label.className = `flex items-center gap-2.5 p-2.5 rounded-xl border cursor-pointer select-none transition ${
+                    checked ? 'bg-brand-50 border-brand-500 text-brand-900 font-semibold' : 'bg-slate-50 border-slate-200 text-slate-600'
+                }`;
+                label.innerHTML = `
+                    <input type="checkbox" name="participant" value="${m.id}" ${checked ? 'checked' : ''} onchange="onParticipantToggle(this)" class="w-4 h-4 accent-brand-600 rounded">
+                    <span class="text-sm truncate">${m.name}</span>
+                `;
+                grid.appendChild(label);
+            });
+        }
+
+        function onParticipantToggle(checkbox) {
+            const label = checkbox.closest('label');
+            if (checkbox.checked) {
+                label.className = 'flex items-center gap-2.5 p-2.5 rounded-xl border cursor-pointer select-none transition bg-brand-50 border-brand-500 text-brand-900 font-semibold';
+            } else {
+                label.className = 'flex items-center gap-2.5 p-2.5 rounded-xl border cursor-pointer select-none transition bg-slate-50 border-slate-200 text-slate-600';
+            }
+            updatePerPersonPreview();
+        }
+
+        function toggleAllParticipants(checked) {
+            document.querySelectorAll('input[name="participant"]').forEach(cb => {
+                cb.checked = checked;
+                onParticipantToggle(cb);
+            });
+        }
+
+        function updatePerPersonPreview() {
+            const amount = getRawAmount();
+            const checkedCount = document.querySelectorAll('input[name="participant"]:checked').length;
+            document.getElementById('selected-count').textContent = checkedCount;
+            if (checkedCount > 0 && amount > 0) {
+                const per = amount / checkedCount;
+                document.getElementById('per-person-preview').textContent = formatVND(per);
+                document.getElementById('per-person-formula').textContent = `${formatVND(amount)} ÷ ${checkedCount} người`;
+            } else {
+                document.getElementById('per-person-preview').textContent = '0đ';
+                document.getElementById('per-person-formula').textContent = `${formatVND(amount)} ÷ ${checkedCount} người`;
+            }
+        }
+
+        function saveMeal(e) {
+            e.preventDefault();
+            const date = document.getElementById('meal-date').value;
+            const time = document.getElementById('meal-time').value;
+            const title = document.getElementById('meal-title').value.trim();
+            const amount = getRawAmount();
+            const payerId = document.getElementById('meal-payer').value;
+            const participantIds = Array.from(document.querySelectorAll('input[name="participant"]:checked')).map(cb => cb.value);
+
+            if (amount <= 0) {
+                showToast('Vui lòng nhập số tiền hợp lệ!');
+                return;
+            }
+            if (participantIds.length === 0) {
+                showToast('Chọn ít nhất 1 người ăn!');
+                return;
+            }
+
+            const existingId = document.getElementById('meal-id').value;
+            if (existingId) {
+                const idx = appState.meals.findIndex(x => x.id === existingId);
+                if (idx > -1) {
+                    appState.meals[idx] = { id: existingId, date, time, title, amount, payerId, participantIds };
+                }
+                showToast('Đã cập nhật bữa ăn!');
+            } else {
+                appState.meals.push({
+                    id: generateId('meal'),
+                    date, time, title, amount, payerId, participantIds
+                });
+                showToast('Đã thêm bữa ăn!');
+            }
+
+            saveData();
+            selectedDate = date;
+            const [y, m] = date.split('-');
+            viewYear = parseInt(y);
+            viewMonth = parseInt(m) - 1;
+            closeMealModal();
+            if (currentTab === 'calendar') {
+                renderCalendar();
+                renderDailyMeals();
+            } else if (currentTab === 'settlement') {
+                populateSettlementFilter();
+                renderSettlement();
+            }
+        }
+
+        function deleteCurrentMeal() {
+            const id = document.getElementById('meal-id').value;
+            if (!id) return;
+            openConfirm('Xóa bữa ăn?', 'Dữ liệu bữa ăn này sẽ bị xóa vĩnh viễn và tự động tính lại công nợ.', () => {
+                appState.meals = appState.meals.filter(x => x.id !== id);
+                saveData();
+                closeMealModal();
+                showToast('Đã xóa bữa ăn');
+                renderCalendar();
+                renderDailyMeals();
+            });
+        }
+
+        // ============================================================
+        // 6. SETTLEMENT & BALANCES TAB
+        // ============================================================
+        function populateSettlementFilter() {
+            const select = document.getElementById('settlement-filter');
+            const prevVal = select.value;
+
+            const months = new Set();
+            const currentMonthKey = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`;
+            months.add(currentMonthKey);
+            appState.meals.forEach(m => months.add(m.date.slice(0, 7)));
+
+            const sortedMonths = Array.from(months).sort().reverse();
+            select.innerHTML = `<option value="ALL">Tất cả thời gian</option>`;
+            sortedMonths.forEach(ym => {
+                const [y, m] = ym.split('-');
+                const opt = document.createElement('option');
+                opt.value = ym;
+                opt.textContent = `Tháng ${parseInt(m)}/${y}`;
+                select.appendChild(opt);
+            });
+
+            if (prevVal && (prevVal === 'ALL' || sortedMonths.includes(prevVal))) {
+                select.value = prevVal;
+            } else {
+                select.value = currentMonthKey;
+            }
+        }
+
+        function calculateDebts(filterValue) {
+            const filteredMeals = filterValue === 'ALL'
+                ? appState.meals
+                : appState.meals.filter(m => m.date.startsWith(filterValue));
+
+            const filteredSettlements = filterValue === 'ALL'
+                ? appState.settlements
+                : appState.settlements.filter(s => s.month === filterValue);
+
+            const stats = {};
+            appState.members.forEach(m => {
+                stats[m.id] = { id: m.id, name: m.name, paid: 0, consumed: 0, settledDelta: 0, net: 0 };
+            });
+
+            let totalSpent = 0;
+            filteredMeals.forEach(meal => {
+                const amt = Number(meal.amount);
+                totalSpent += amt;
+                if (!stats[meal.payerId]) {
+                    stats[meal.payerId] = { id: meal.payerId, name: getMemberName(meal.payerId), paid: 0, consumed: 0, settledDelta: 0, net: 0 };
+                }
+                stats[meal.payerId].paid += amt;
+
+                const count = meal.participantIds.length || 1;
+                const share = amt / count;
+                meal.participantIds.forEach(pid => {
+                    if (!stats[pid]) {
+                        stats[pid] = { id: pid, name: getMemberName(pid), paid: 0, consumed: 0, settledDelta: 0, net: 0 };
+                    }
+                    stats[pid].consumed += share;
+                });
+            });
+
+            // Apply recorded settlements
+            filteredSettlements.forEach(s => {
+                if (stats[s.fromId]) stats[s.fromId].settledDelta += Number(s.amount);
+                if (stats[s.toId]) stats[s.toId].settledDelta -= Number(s.amount);
+            });
+
+            // Compute net balance
+            Object.values(stats).forEach(st => {
+                st.net = Math.round(st.paid - st.consumed + st.settledDelta);
+            });
+
+            // Optimal debt matching (Greedy)
+            const debtors = [];
+            const creditors = [];
+            Object.values(stats).forEach(st => {
+                if (st.net < -100) debtors.push({ id: st.id, name: st.name, amount: -st.net });
+                else if (st.net > 100) creditors.push({ id: st.id, name: st.name, amount: st.net });
+            });
+
+            debtors.sort((a, b) => b.amount - a.amount);
+            creditors.sort((a, b) => b.amount - a.amount);
+
+            const transactions = [];
+            let i = 0, j = 0;
+            while (i < debtors.length && j < creditors.length) {
+                const minAmt = Math.min(debtors[i].amount, creditors[j].amount);
+                if (minAmt > 0) {
+                    transactions.push({
+                        fromId: debtors[i].id,
+                        fromName: debtors[i].name,
+                        toId: creditors[j].id,
+                        toName: creditors[j].name,
+                        amount: Math.round(minAmt)
+                    });
+                }
+                debtors[i].amount -= minAmt;
+                creditors[j].amount -= minAmt;
+                if (debtors[i].amount <= 100) i++;
+                if (creditors[j].amount <= 100) j++;
+            }
+
+            return { totalSpent, mealCount: filteredMeals.length, stats: Object.values(stats), transactions, filteredSettlements };
+        }
+
+        function renderSettlement() {
+            const filterValue = document.getElementById('settlement-filter').value || 'ALL';
+            const { totalSpent, mealCount, stats, transactions, filteredSettlements } = calculateDebts(filterValue);
+
+            document.getElementById('stat-total-spent').textContent = formatVND(totalSpent);
+            document.getElementById('stat-total-meals').textContent = `${mealCount} bữa`;
+
+            // Suggestions
+            const sugContainer = document.getElementById('settlement-suggestions');
+            sugContainer.innerHTML = '';
+            if (transactions.length === 0) {
+                sugContainer.innerHTML = `
+                    <div class="p-6 text-center text-slate-500">
+                        <i data-lucide="party-popper" class="w-8 h-8 text-emerald-500 mx-auto mb-1.5"></i>
+                        <p class="text-sm font-semibold text-slate-700">Tất cả đã thanh toán xong!</p>
+                        <p class="text-xs text-slate-400 mt-0.5">Không có khoản nợ nào cần chuyển khoản.</p>
+                    </div>
+                `;
+            } else {
+                transactions.forEach(t => {
+                    const row = document.createElement('div');
+                    row.className = 'p-3.5 space-y-2.5';
+                    row.innerHTML = `
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 text-sm min-w-0">
+                                <span class="font-bold text-rose-600 truncate">${t.fromName}</span>
+                                <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                                <span class="font-bold text-emerald-700 truncate">${t.toName}</span>
+                            </div>
+                            <span class="font-extrabold text-slate-900 text-base shrink-0">${formatVND(t.amount)}</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="copySingleDebt('${t.fromId}', '${t.toId}', ${t.amount})" class="flex-1 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-xl transition flex items-center justify-center gap-1">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy báo nợ
+                            </button>
+                            <button onclick="markAsSettled('${t.fromId}', '${t.toId}', ${t.amount}, '${filterValue}')" class="flex-1 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 py-2 rounded-xl transition flex items-center justify-center gap-1">
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i> Đánh dấu đã trả
+                            </button>
+                        </div>
+                    `;
+                    sugContainer.appendChild(row);
+                });
+            }
+
+            // Member Balances Breakdown
+            const balContainer = document.getElementById('member-balances-list');
+            balContainer.innerHTML = '';
+            stats
+                .filter(s => s.paid > 0 || s.consumed > 0 || s.settledDelta !== 0)
+                .sort((a, b) => b.net - a.net)
+                .forEach(s => {
+                    const isPositive = s.net > 100;
+                    const isNegative = s.net < -100;
+                    const badgeClass = isPositive ? 'text-emerald-700 bg-emerald-50' : isNegative ? 'text-rose-600 bg-rose-50' : 'text-slate-500 bg-slate-100';
+                    const netText = isPositive ? `+${formatVND(s.net)}` : isNegative ? formatVND(s.net) : '0đ';
+
+                    const row = document.createElement('div');
+                    row.className = 'p-3.5 flex items-center justify-between gap-3';
+                    row.innerHTML = `
+                        <div>
+                            <div class="font-bold text-slate-800 text-sm">${s.name}</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">
+                                Đã ứng: <span class="font-semibold text-slate-700">${formatVND(s.paid)}</span> • Đã ăn: <span class="font-semibold text-slate-700">${formatVND(s.consumed)}</span>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="inline-block px-2.5 py-1 rounded-full text-xs font-extrabold ${badgeClass}">${netText}</span>
+                            <div class="text-[10px] text-slate-400 mt-0.5">${isPositive ? 'Được nhận' : isNegative ? 'Cần trả' : 'Hòa tiền'}</div>
+                        </div>
+                    `;
+                    balContainer.appendChild(row);
+                });
+
+            // Settled history
+            const histCard = document.getElementById('settled-history-card');
+            const histList = document.getElementById('settled-history-list');
+            if (filteredSettlements.length > 0) {
+                histCard.classList.remove('hidden');
+                histList.innerHTML = '';
+                filteredSettlements.slice().reverse().forEach(s => {
+                    const row = document.createElement('div');
+                    row.className = 'p-3 flex items-center justify-between text-xs';
+                    row.innerHTML = `
+                        <div>
+                            <span class="font-semibold text-slate-700">${getMemberName(s.fromId)}</span>
+                            <span class="text-slate-400"> đã trả cho </span>
+                            <span class="font-semibold text-slate-700">${getMemberName(s.toId)}</span>
+                            <div class="text-[10px] text-slate-400">${s.date}</div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-emerald-600">${formatVND(s.amount)}</span>
+                            <button onclick="undoSettlement('${s.id}')" class="text-slate-400 hover:text-rose-500 p-1" title="Hoàn tác">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    `;
+                    histList.appendChild(row);
+                });
+            } else {
+                histCard.classList.add('hidden');
+            }
+
+            lucide.createIcons();
+        }
+
+        function copySingleDebt(fromId, toId, amount) {
+            const fromName = getMemberName(fromId);
+            const toMember = getMember(toId);
+            const toName = toMember ? toMember.name : 'Không rõ';
+            const bankInfo = toMember && toMember.bank ? `\n🏦 STK: ${toMember.bank}` : '';
+            const filterText = document.getElementById('settlement-filter').selectedOptions[0].textContent;
+
+            const msg = `Chào ${fromName}, tổng kết tiền cơm nhóm (${filterText}):\n👉 Bạn cần chuyển cho ${toName}: ${formatVND(amount)}${bankInfo}\nCảm ơn nhé!`;
+            copyToClipboard(msg, 'Đã copy tin nhắn báo nợ!');
+        }
+
+        function copyAllSettlementReport() {
+            const filterSelect = document.getElementById('settlement-filter');
+            const filterValue = filterSelect.value || 'ALL';
+            const filterText = filterSelect.selectedOptions[0].textContent;
+            const { totalSpent, mealCount, transactions } = calculateDebts(filterValue);
+
+            let msg = `🍚 TỔNG KẾT TIỀN CƠM NHÓM (${filterText})\n`;
+            msg += `• Tổng số bữa: ${mealCount} bữa\n`;
+            msg += `• Tổng chi tiêu: ${formatVND(totalSpent)}\n\n`;
+
+            if (transactions.length === 0) {
+                msg += `✅ Tất cả đã thanh toán xong!`;
+            } else {
+                msg += `💸 CẦN CHUYỂN KHOẢN:\n`;
+                transactions.forEach((t, idx) => {
+                    const toMember = getMember(t.toId);
+                    const bank = toMember && toMember.bank ? ` (${toMember.bank})` : '';
+                    msg += `${idx + 1}. ${t.fromName} ➔ ${t.toName}: ${formatVND(t.amount)}${bank}\n`;
+                });
+            }
+            copyToClipboard(msg, 'Đã copy báo cáo cả nhóm!');
+        }
+
+        function markAsSettled(fromId, toId, amount, filterValue) {
+            const monthKey = filterValue === 'ALL' ? formatDateISO(new Date()).slice(0, 7) : filterValue;
+            openConfirm('Xác nhận đã trả?', `${getMemberName(fromId)} đã chuyển ${formatVND(amount)} cho ${getMemberName(toId)}?`, () => {
+                appState.settlements.push({
+                    id: generateId('settle'),
+                    date: formatDateISO(new Date()),
+                    fromId,
+                    toId,
+                    amount,
+                    month: monthKey
+                });
+                saveData();
+                renderSettlement();
+                showToast('Đã ghi nhận tất toán!');
+            });
+        }
+
+        function undoSettlement(id) {
+            openConfirm('Hoàn tác tất toán?', 'Khoản thanh toán này sẽ bị xóa và số nợ sẽ được tính lại.', () => {
+                appState.settlements = appState.settlements.filter(s => s.id !== id);
+                saveData();
+                renderSettlement();
+                showToast('Đã hoàn tác!');
+            });
+        }
+
+        // ============================================================
+        // 7. MEMBERS TAB
+        // ============================================================
+        function renderMembers() {
+            const activeCount = appState.members.filter(m => m.active).length;
+            document.getElementById('members-count-label').textContent = `${activeCount} thành viên đang hoạt động`;
+
+            const container = document.getElementById('members-list');
+            container.innerHTML = '';
+
+            appState.members.forEach(m => {
+                const initial = m.name.charAt(0).toUpperCase();
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 flex items-center justify-between gap-3 ${!m.active ? 'opacity-60' : ''}`;
+                card.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-xl ${m.active ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-500'} font-extrabold text-base flex items-center justify-center shrink-0">
+                            ${initial}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-800 text-sm truncate">
+                                ${m.name} ${!m.active ? '<span class="text-[10px] font-semibold bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded ml-1">Đã ẩn</span>' : ''}
+                            </div>
+                            <div class="text-xs text-slate-500 truncate mt-0.5">${m.bank || 'Chưa cập nhật STK'}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="openMemberModal('${m.id}')" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-brand-600 transition" title="Sửa">
+                            <i data-lucide="edit-2" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="toggleMemberActive('${m.id}')" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-rose-600 transition" title="${m.active ? 'Ẩn/Xóa' : 'Khôi phục'}">
+                            <i data-lucide="${m.active ? 'user-minus' : 'user-check'}" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function openMemberModal(memberId = null) {
+            const isEdit = Boolean(memberId);
+            document.getElementById('member-modal-title').textContent = isEdit ? 'Sửa thành viên' : 'Thêm thành viên mới';
+            if (isEdit) {
+                const m = getMember(memberId);
+                document.getElementById('member-id').value = m.id;
+                document.getElementById('member-name').value = m.name;
+                document.getElementById('member-bank').value = m.bank || '';
+            } else {
+                document.getElementById('member-id').value = '';
+                document.getElementById('member-name').value = '';
+                document.getElementById('member-bank').value = '';
+            }
+            document.getElementById('member-modal').classList.remove('hidden');
+        }
+
+        function closeMemberModal() {
+            document.getElementById('member-modal').classList.add('hidden');
+        }
+
+        function saveMember(e) {
+            e.preventDefault();
+            const id = document.getElementById('member-id').value;
+            const name = document.getElementById('member-name').value.trim();
+            const bank = document.getElementById('member-bank').value.trim();
+            if (!name) return;
+
+            if (id) {
+                const m = getMember(id);
+                if (m) { m.name = name; m.bank = bank; }
+                showToast('Đã cập nhật thành viên!');
+            } else {
+                appState.members.push({ id: generateId('m'), name, bank, active: true });
+                showToast('Đã thêm thành viên!');
+            }
+            saveData();
+            closeMemberModal();
+            renderMembers();
+        }
+
+        function toggleMemberActive(id) {
+            const m = getMember(id);
+            if (!m) return;
+            const hasHistory = appState.meals.some(meal => meal.payerId === id || meal.participantIds.includes(id));
+
+            if (m.active) {
+                if (hasHistory) {
+                    openConfirm('Ẩn thành viên?', `"${m.name}" đã có lịch sử ăn uống. Ứng dụng sẽ ẩn người này khỏi các bữa mới để không làm sai lệch số liệu cũ.`, () => {
+                        m.active = false;
+                        saveData();
+                        renderMembers();
+                        showToast('Đã ẩn thành viên');
+                    });
+                } else {
+                    openConfirm('Xóa thành viên?', `Xóa vĩnh viễn "${m.name}" khỏi nhóm?`, () => {
+                        appState.members = appState.members.filter(x => x.id !== id);
+                        saveData();
+                        renderMembers();
+                        showToast('Đã xóa thành viên');
+                    });
+                }
+            } else {
+                m.active = true;
+                saveData();
+                renderMembers();
+                showToast('Đã khôi phục thành viên!');
+            }
+        }
+
+        // ============================================================
+        // 8. BACKUP / EXPORT (JSON & CSV)
+        // ============================================================
+        function openBackupModal() {
+            document.getElementById('backup-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeBackupModal() {
+            document.getElementById('backup-modal').classList.add('hidden');
+        }
+
+        function exportJSON() {
+            const dataStr = JSON.stringify(appState, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `so-com-nhom-backup-${formatDateISO(new Date())}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Đã tải bản sao lưu JSON!');
+        }
+
+        function triggerImportJSON() {
+            document.getElementById('import-json-input').click();
+        }
+
+        function handleImportJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (Array.isArray(parsed.members) && Array.isArray(parsed.meals)) {
+                        appState = {
+                            members: parsed.members,
+                            meals: parsed.meals,
+                            settlements: Array.isArray(parsed.settlements) ? parsed.settlements : []
+                        };
+                        saveData();
+                        showToast('Khôi phục dữ liệu thành công!');
+                        switchTab(currentTab);
+                    } else {
+                        showToast('File sao lưu không hợp lệ!');
+                    }
+                } catch (err) {
+                    showToast('Lỗi đọc file JSON!');
+                }
+                e.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function exportCSV() {
+            // UTF-8 BOM for proper Vietnamese display in Excel
+            let csv = '\uFEFFNgày,Giờ,Tên bữa,Tổng tiền (VNĐ),Người ứng tiền,Số người ăn,Tiền mỗi người (VNĐ),Danh sách người ăn\n';
+            const sortedMeals = [...appState.meals].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+            sortedMeals.forEach(meal => {
+                const count = meal.participantIds.length || 1;
+                const perPerson = Math.round(meal.amount / count);
+                const payer = getMemberName(meal.payerId);
+                const names = meal.participantIds.map(getMemberName).join('; ');
+                csv += `"${meal.date}","${meal.time}","${meal.title}",${meal.amount},"${payer}",${count},${perPerson},"${names}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `bao-cao-com-nhom-${formatDateISO(new Date())}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Đã xuất báo cáo Excel (CSV)!');
+        }
+
+        // ============================================================
+        // 9. INITIALIZATION
+        // ============================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            renderCalendar();
+            renderDailyMeals();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
